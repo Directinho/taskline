@@ -1,66 +1,168 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+'use client';
 
-export default function Home() {
+import { useState } from 'react';
+import "bootstrap/dist/css/bootstrap.min.css";
+import "./globals.css";
+
+const emojis: string[] = [
+  '🦓', '🐱', '🐶', '🐼', '🦄', '🐙', '🦁', '🐘', 
+  '🦊', '🐰', '🌟', '🍎', '🍕', '🚀', '🎉', '🌈'
+];
+
+interface Tarefa {
+  id: number;
+  texto: string;
+  completed: boolean;
+}
+
+export default function TaskLine() {
+  const [tarefas, setTarefas] = useState<Tarefa[]>([]);
+  const [inputValue, setInputValue] = useState('');
+  const [mensagemCount, setMensagemCount] = useState(0);
+
+  const createMensagem = (texto: string, corFundo: string) => {
+    if (mensagemCount >= 3) return;
+
+    const container = document.getElementById('mensagemContainer');
+    if (!container) return;
+
+    const mensagem = document.createElement('div');
+    mensagem.className = 'mensagem';
+    mensagem.textContent = texto;
+    mensagem.style.backgroundColor = corFundo;
+    mensagem.style.color = 'white';
+    mensagem.style.padding = '12px 18px';
+    mensagem.style.margin = '8px 0';
+    mensagem.style.borderRadius = '8px';
+    mensagem.style.fontWeight = '500';
+    mensagem.style.display = 'inline-block';
+
+    container.appendChild(mensagem);
+    setMensagemCount(prev => prev + 1);
+
+    setTimeout(() => {
+      mensagem.remove();
+      setMensagemCount(prev => Math.max(0, prev - 1));
+    }, 2000);
+  };
+
+  const addTarefa = () => {
+    const texto = inputValue.trim();
+
+    if (texto === '') {
+      alert('Por favor, digite uma tarefa! 😱');
+      return;
+    }
+
+    const randomEmoji = emojis[Math.floor(Math.random() * emojis.length)];
+
+    const novaTarefa: Tarefa = {
+      id: Date.now(),
+      texto: `${randomEmoji} ${texto}`,
+      completed: false,
+    };
+
+    setTarefas(prev => [...prev, novaTarefa]);
+    setInputValue('');
+
+    createMensagem('Tarefa adicionada com sucesso! 🎉', '#4CAF50');
+  };
+
+  const toggleCompletar = (id: number) => {
+    setTarefas(prev =>
+      prev.map(tarefa =>
+        tarefa.id === id ? { ...tarefa, completed: !tarefa.completed } : tarefa
+      )
+    );
+  };
+
+  const removerTarefa = (id: number) => {
+    setTarefas(prev => prev.filter(tarefa => tarefa.id !== id));
+    createMensagem('Tarefa removida 😢', '#c5000f');
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      addTarefa();
+    }
+  };
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.tsx file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
+    <>
+      <nav className="navbar bg-body-tertiary shadow-sm">
+        <div className="container-fluid justify-content-center">
+          <a className="navbar-brand fw-bold fs-3" href="#">
+            TaskLine
           </a>
         </div>
-      </main>
-    </div>
+      </nav>
+
+      <div className="container mt-5" style={{ maxWidth: '700px' }}>
+        <div className="card shadow">
+          <div className="card-body">
+            <h2 className="card-title text-center mb-4">Minhas Tarefas</h2>
+
+            <div className="input-group mb-4">
+              <input
+                type="text"
+                className="form-control form-control-lg"
+                placeholder="Digite sua tarefa aqui..."
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onKeyDown={handleKeyDown}
+              />
+              <button 
+                className="btn btn-primary btn-lg px-4"
+                onClick={addTarefa}
+              >
+                Adicionar
+              </button>
+            </div>
+
+            <ul className="list-group list-group-flush" id="lista">
+              {tarefas.length === 0 ? (
+                <li className="list-group-item text-center text-muted py-4">
+                  Nenhuma tarefa ainda... Vamos começar? 😊
+                </li>
+              ) : (
+                tarefas.map((tarefa) => (
+                  <li
+                    key={tarefa.id}
+                    className="list-group-item d-flex justify-content-between align-items-center py-3 lista"
+                  >
+                    <span
+                      className={tarefa.completed ? 'completed' : ''}
+                      style={{
+                        textDecoration: tarefa.completed ? 'line-through' : 'none',
+                        fontSize: '1.1rem',
+                      }}
+                    >
+                      {tarefa.texto}
+                    </span>
+
+                    <div className="btn-group">
+                      <button
+                        className="btn btn-outline-success btn-sm me-2"
+                        onClick={() => toggleCompletar(tarefa.id)}
+                      >
+                        Concluir ✅
+                      </button>
+                      <button
+                        className="btn btn-outline-danger btn-sm"
+                        onClick={() => removerTarefa(tarefa.id)}
+                      >
+                        Remover ❌
+                      </button>
+                    </div>
+                  </li>
+                ))
+              )}
+            </ul>
+          </div>
+        </div>
+
+        <div id="mensagemContainer" className="mt-4 text-center"></div>
+      </div>
+    </>
   );
 }
